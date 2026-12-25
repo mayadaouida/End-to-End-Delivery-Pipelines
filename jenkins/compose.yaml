@@ -1,0 +1,33 @@
+name: delivery-jenkins
+services:
+  jenkins:
+    build: .
+    image: delivery-jenkins:local
+    restart: unless-stopped
+    env_file: ${JENKINS_ENV_FILE}
+    environment:
+      JAVA_OPTS: -Xmx640m -Djenkins.install.runSetupWizard=false
+    ports: ["8090:8080"]
+    # The group that owns the Docker socket on the VM
+    group_add: ["${DOCKER_GID}"]
+    mem_limit: 1200m
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  # GitHub cannot reach a private VM. This client keeps a connection open to
+  # smee.io and hands every webhook it receives to Jenkins.
+  webhook-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile.relay
+    image: delivery-webhook-relay:local
+    restart: unless-stopped
+    # The "?" at the end keeps the last slash, which Jenkins requires and the
+    # client would otherwise cut off.
+    command: ["--url", "${SMEE_URL}", "--target", "http://jenkins:8080/github-webhook/?"]
+    mem_limit: 128m
+    depends_on: [jenkins]
+
+volumes:
+  jenkins_home:

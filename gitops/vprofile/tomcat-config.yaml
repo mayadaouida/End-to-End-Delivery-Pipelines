@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tomcat-config
+  namespace: vprofile
+  labels: {app: tomcat}
+data:
+  # Mounted over the file inside the image. Spring fills the ${...} values from
+  # environment variables (see the Secrets), so no password is stored here.
+  application.properties: |
+    jdbc.driverClassName=com.mysql.cj.jdbc.Driver
+    # useInformationSchema=false: MySQL Connector/J 8 fails to start on MariaDB without it
+    jdbc.url=jdbc:mysql://mariadb:3306/accounts?useSSL=false&useInformationSchema=false&allowPublicKeyRetrieval=true&autoReconnect=true&connectTimeout=5000&socketTimeout=10000&useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull
+    jdbc.username=${DB_USER}
+    jdbc.password=${DB_PASSWORD}
+    memcached.active.host=memcached
+    memcached.active.port=11211
+    memcached.standBy.host=memcached
+    memcached.standBy.port=11211
+    rabbitmq.address=rabbitmq
+    rabbitmq.port=5672
+    rabbitmq.username=${RABBITMQ_USER}
+    rabbitmq.password=${RABBITMQ_PASSWORD}
+    # The code requires these keys. Elasticsearch is not part of this project.
+    elasticsearch.host=elasticsearch-not-deployed
+    elasticsearch.port=9300
+    elasticsearch.cluster=vprofile
+    elasticsearch.node=vprofilenode

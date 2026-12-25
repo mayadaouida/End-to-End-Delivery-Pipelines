@@ -1,0 +1,41 @@
+# ArgoCD without the parts this project does not use, to save memory:
+# single sign-on (dex), notifications and ApplicationSets.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - namespace.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+patches:
+  - patch: |
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: argocd-dex-server}
+  - patch: |
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: argocd-notifications-controller}
+  - patch: |
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: argocd-applicationset-controller}
+  # Read Git every minute instead of every three
+  - patch: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: argocd-cm}
+      data:
+        timeout.reconciliation: 60s
+        timeout.reconciliation.jitter: 10s
+  # The web page on https://VM-ADDRESS:30443
+  - patch: |
+      apiVersion: v1
+      kind: Service
+      metadata: {name: argocd-server}
+      spec:
+        type: NodePort
+        ports:
+          - {name: https, port: 443, protocol: TCP, targetPort: 8080, nodePort: 30443}

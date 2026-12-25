@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vprofile
+  labels:
+    # Kubernetes rejects any pod here that asks for root or extra privileges
+    pod-security.kubernetes.io/enforce: restricted

@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - mariadb-initdb.yaml
+  - mariadb.yaml
+  - memcached.yaml
+  - rabbitmq.yaml
+  - tomcat-config.yaml
+  - tomcat.yaml
+# The pipeline rewrites the two values below after every successful build.
+# This is the only link between CI and CD: ArgoCD deploys whatever is here.
+images:
+  - name: vprofile-app
+    newName: docker.io/CHANGE_ME/vprofile-app
+    newTag: not-built-yet

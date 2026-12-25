@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariadb
+  namespace: vprofile
+  labels: {app: mariadb}
+spec:
+  selector: {app: mariadb}
+  ports:
+    - {name: mysql, port: 3306, targetPort: mysql}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mariadb
+  namespace: vprofile
+  labels: {app: mariadb}
+spec:
+  serviceName: mariadb
+  replicas: 1
+  selector:
+    matchLabels: {app: mariadb}
+  template:
+    metadata:
+      labels: {app: mariadb}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mariadb
+          image: mariadb:11.4.14
+          args: ["--innodb-buffer-pool-size=64M", "--max-connections=60"]
+          ports:
+            - {name: mysql, containerPort: 3306}
+          env:
+            - {name: MARIADB_DATABASE, value: accounts}
+            - {name: MARIADB_ROOT_HOST, value: localhost}
+            - name: MARIADB_USER
+              valueFrom: {secretKeyRef: {name: mariadb-secret, key: username}}
+            - name: MARIADB_PASSWORD
+              valueFrom: {secretKeyRef: {name: mariadb-secret, key: password}}
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: mariadb-secret, key: root-password}}
+          # The first start creates the database and can take a few minutes
+          startupProbe:
+            exec: {command: [healthcheck.sh, --connect, --innodb_initialized]}
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            exec: {command: [healthcheck.sh, --connect, --innodb_initialized]}
+            periodSeconds: 15
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 192Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/mysql, subPath: mysql}
+            - {name: initdb, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+            - {name: run, mountPath: /run/mysqld}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: initdb
+          configMap: {name: mariadb-initdb}
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 1Gi}

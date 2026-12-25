@@ -1,0 +1,4 @@
+FROM node:22-alpine
+RUN npm install --global smee-client@5.0.0
+USER node
+ENTRYPOINT ["smee"]
