@@ -12,5 +12,5 @@ resources:
 # This is the only link between CI and CD: ArgoCD deploys whatever is here.
 images:
   - name: vprofile-app
-    newName: docker.io/CHANGE_ME/vprofile-app
-    newTag: not-built-yet
+    newName: docker.io/mayadaouida/vprofile-app
+    newTag: jenkins-1-1905587
